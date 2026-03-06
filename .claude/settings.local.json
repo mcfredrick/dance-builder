@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__plugin_context-mode_context-mode__batch_execute",
+      "Bash(uv add:*)",
+      "mcp__plugin_context-mode_context-mode__execute",
+      "Bash(uv remove:*)",
+      "mcp__plugin_context-mode_context-mode__search"
+    ]
+  }
+}

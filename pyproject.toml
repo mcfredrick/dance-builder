@@ -1,0 +1,20 @@
+[project]
+name = "dance-builder"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Matt Fredrick", email = "49464742+mcfredrick@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "ffmpeg-python>=0.2.0",
+    "numpy>=2.4.2",
+    "typer>=0.24.1",
+]
+
+[project.scripts]
+dance-builder = "dance_builder:app"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
