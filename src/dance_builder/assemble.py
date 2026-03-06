@@ -43,7 +43,6 @@ class _Seg:
     t_end: float
     a: ClipMatch | None = None  # primary (or left) clip
     b: ClipMatch | None = None  # right clip for split
-    freeze: float = 0.0         # seconds to freeze last frame after segment ends
 
 
 def _vid_pos(match: ClipMatch, master_t: float) -> float:
@@ -97,9 +96,10 @@ def _build_timeline(matches: list[ClipMatch], master_duration: float) -> list[_S
             t = m_end
             i += 1
 
-    # Freeze the last segment to fill to master_duration
-    if segs:
-        segs[-1].freeze = max(0.0, master_duration - segs[-1].t_end)
+    # Trailing black to fill to master_duration
+    last_end = segs[-1].t_end if segs else 0.0
+    if master_duration - last_end > _MIN_GAP:
+        segs.append(_Seg("black", last_end, master_duration))
 
     return segs
 
@@ -144,10 +144,6 @@ def assemble(
     for n, seg in enumerate(segs):
         label = f"[s{n}]"
         dur = seg.t_end - seg.t_start
-        tpad = (
-            f",tpad=stop_mode=clone:stop_duration={seg.freeze:.6f}"
-            if seg.freeze > _MIN_GAP else ""
-        )
 
         if seg.kind == "black":
             video_filters.append(
@@ -160,7 +156,7 @@ def assemble(
             ve = _vid_pos(seg.a, seg.t_end)
             video_filters.append(
                 f"[{idx}:v]trim=start={vs:.6f}:end={ve:.6f},"
-                f"setpts=PTS-STARTPTS,{scale}{tpad}{label}"
+                f"setpts=PTS-STARTPTS,{scale}{label}"
             )
             if mix_audio:
                 delay_ms = int(seg.t_start * 1000)
@@ -183,11 +179,7 @@ def assemble(
                 f"[{r_idx}:v]trim=start={rvs:.6f}:end={rve:.6f},"
                 f"setpts=PTS-STARTPTS,{half_scale}[r{n}]"
             )
-            if tpad:
-                video_filters.append(f"[l{n}][r{n}]hstack=inputs=2[h{n}]")
-                video_filters.append(f"[h{n}]tpad=stop_mode=clone:stop_duration={seg.freeze:.6f}{label}")
-            else:
-                video_filters.append(f"[l{n}][r{n}]hstack=inputs=2{label}")
+            video_filters.append(f"[l{n}][r{n}]hstack=inputs=2{label}")
 
             if mix_audio:
                 delay_ms = int(seg.t_start * 1000)
